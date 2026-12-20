@@ -130,6 +130,8 @@ function feedFilter(options) {
       var box = h.closest('article') || h.parentElement && h.parentElement.parentElement && h.parentElement.parentElement.parentElement;
       // Never hide anything that holds the stories row.
       if (box && box.querySelector('a[href^="/stories/"], [role="menu"] canvas, canvas')) continue;
+      // Never hide a block that holds real posts (it would blank the feed).
+      if (box && !box.closest('article') && box.querySelector('article')) continue;
       if (box && box.tagName !== 'MAIN' && !box.classList.contains('ff-hidden')) {
         box.classList.add('ff-hidden');
         removed++;
@@ -233,9 +235,18 @@ function feedFilter(options) {
   function drawTray() {
     if (!onFollowingPage() || !trayData || !trayData.length) return;
     if (document.getElementById('ff-tray')) return;
+    // Only add the row while you're at the top. Adding it while you
+    // scroll would push everything down and make the page jump.
+    if (window.scrollY > 100) return;
     var main = document.querySelector('main');
     var firstPost = main && main.querySelector('article');
     if (!main || !firstPost) return;  // wait until the feed is on screen
+    // Instagram adds and removes posts as you scroll, so never attach the
+    // row to a post. Put it above the whole feed block instead: the
+    // ancestor of the posts that sits directly inside <main>.
+    var feedBlock = firstPost;
+    while (feedBlock.parentNode && feedBlock.parentNode !== main) feedBlock = feedBlock.parentNode;
+    if (feedBlock.parentNode !== main) return;
 
     var row = document.createElement('div');
     row.id = 'ff-tray';
@@ -261,8 +272,7 @@ function feedFilter(options) {
       a.appendChild(name);
       row.appendChild(a);
     });
-    // Put the row just above the first post.
-    firstPost.parentNode.insertBefore(row, firstPost);
+    main.insertBefore(row, feedBlock);
   }
 
   function updateTray() {
