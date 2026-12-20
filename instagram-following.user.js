@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         Instagram Following Only
 // @description  Chronological Following feed only. Hides Reels, Explore, suggested and sponsored posts.
-// @version      1.0
-// @match        https://www.instagram.com/*
-// @match        https://instagram.com/*
+// @version      1.1
+// @match        *://www.instagram.com/*
+// @match        *://instagram.com/*
 // @run-at       document-start
-// @inject-into  page
+// @inject-into  content
 // ==/UserScript==
 // Generated from filter.js. Regenerate instead of editing by hand.
 (function feedFilter(options) {
@@ -125,6 +125,14 @@
     window.addEventListener('popstate', function () {
       if (needsFollowingRedirect()) goToFollowing();
     });
+    // Safari extensions run in a separate "world" where patching history
+    // doesn't see Instagram's own navigation, so also watch the URL.
+    var lastUrl = location.href;
+    setInterval(function () {
+      if (location.href === lastUrl) return;
+      lastUrl = location.href;
+      if (needsFollowingRedirect()) goToFollowing();
+    }, 300);
     // The Home button / logo point at "/" (the algorithm feed): reroute.
     document.addEventListener('click', function (e) {
       var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
@@ -150,8 +158,21 @@
   addStyle();
   watchNavigation();
 
+  // Small label so you can see the filter is running (Safari version).
+  function addBadge() {
+    if (!opts.badge || document.getElementById('ff-badge')) return;
+    var b = document.createElement('div');
+    b.id = 'ff-badge';
+    b.textContent = 'Following only \u2713';
+    b.setAttribute('style', 'position:fixed;bottom:70px;right:10px;z-index:2147483647;' +
+      'background:#262626;color:#fff;font:600 12px -apple-system,sans-serif;' +
+      'padding:5px 9px;border-radius:12px;opacity:.85;pointer-events:none;');
+    document.body.appendChild(b);
+  }
+
   function start() {
     addStyle();
+    addBadge();
     hideUnwanted();
     var pending = false;
     new MutationObserver(function () {
@@ -163,4 +184,4 @@
 
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
-})();
+})({ badge: true });
