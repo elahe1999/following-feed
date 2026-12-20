@@ -191,6 +191,86 @@ function feedFilter(options) {
   addStyle();
   watchNavigation();
 
+  // ---- 4. Stories row on the Following feed ----
+  // Instagram's Following page has no stories row, so we load the same
+  // stories list Instagram's home page uses (only accounts you follow)
+  // and draw our own row of profile pictures at the top.
+  var trayData = null;      // list of {username, pic, seen}
+  var trayLoading = false;
+
+  function onFollowingPage() {
+    return location.pathname === '/' && location.search.indexOf('variant=following') !== -1;
+  }
+
+  function loadTray() {
+    if (trayData || trayLoading || !window.fetch) return;
+    trayLoading = true;
+    fetch('/api/v1/feed/reels_tray/', {
+      credentials: 'include',
+      headers: { 'X-IG-App-ID': '936619743392459', 'X-Requested-With': 'XMLHttpRequest' },
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (json) {
+        var list = (json && json.tray) || [];
+        trayData = [];
+        for (var i = 0; i < list.length; i++) {
+          var it = list[i];
+          var u = it && it.user;
+          if (!u || !u.username) continue;
+          trayData.push({
+            username: u.username,
+            pic: u.profile_pic_url || '',
+            seen: !!(it.seen && it.latest_reel_media && it.seen >= it.latest_reel_media),
+          });
+        }
+        // Unwatched stories first, like Instagram.
+        trayData.sort(function (a, b) { return a.seen - b.seen; });
+        drawTray();
+      })
+      .catch(function () { trayData = []; });
+  }
+
+  function drawTray() {
+    if (!onFollowingPage() || !trayData || !trayData.length) return;
+    if (document.getElementById('ff-tray')) return;
+    var main = document.querySelector('main');
+    var firstPost = main && main.querySelector('article');
+    if (!main || !firstPost) return;  // wait until the feed is on screen
+
+    var row = document.createElement('div');
+    row.id = 'ff-tray';
+    row.setAttribute('style', 'display:flex;gap:14px;overflow-x:auto;padding:10px 12px;' +
+      'border-bottom:1px solid #dbdbdb;background:#fff;-webkit-overflow-scrolling:touch;' +
+      'scrollbar-width:none;width:100%;box-sizing:border-box;');
+    trayData.forEach(function (st) {
+      var a = document.createElement('a');
+      a.href = '/stories/' + encodeURIComponent(st.username) + '/';
+      a.setAttribute('style', 'flex:0 0 auto;width:66px;text-align:center;text-decoration:none;color:#262626;');
+      var ring = document.createElement('div');
+      ring.setAttribute('style', 'width:62px;height:62px;margin:0 auto;border-radius:50%;padding:2px;box-sizing:border-box;' +
+        (st.seen ? 'background:#dbdbdb;' : 'background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7);'));
+      var img = document.createElement('img');
+      img.src = st.pic;
+      img.alt = '';
+      img.setAttribute('style', 'width:100%;height:100%;border-radius:50%;border:2px solid #fff;box-sizing:border-box;object-fit:cover;display:block;');
+      ring.appendChild(img);
+      var name = document.createElement('div');
+      name.textContent = st.username;
+      name.setAttribute('style', 'font:12px -apple-system,sans-serif;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;');
+      a.appendChild(ring);
+      a.appendChild(name);
+      row.appendChild(a);
+    });
+    // Put the row just above the first post.
+    firstPost.parentNode.insertBefore(row, firstPost);
+  }
+
+  function updateTray() {
+    if (!onFollowingPage()) return;
+    if (!trayData) loadTray();
+    else drawTray();  // re-adds the row if Instagram redraws the page
+  }
+
   // Two small buttons (Safari version): "Following" feed and "Stories".
   // They also show that the filter is running.
   function addBadge() {
@@ -220,11 +300,12 @@ function feedFilter(options) {
     addStyle();
     addBadge();
     hideUnwanted();
+    updateTray();
     var pending = false;
     new MutationObserver(function () {
       if (pending) return;
       pending = true;
-      setTimeout(function () { pending = false; hideUnwanted(); }, 150);
+      setTimeout(function () { pending = false; hideUnwanted(); updateTray(); }, 150);
     }).observe(document.body, { childList: true, subtree: true });
   }
 
