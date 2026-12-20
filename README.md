@@ -24,8 +24,12 @@ You log in on Instagram's own login page. The app never sees or stores your pass
 4. Open instagram.com in Safari and log in. Tap **Share → Add to Home Screen** so it
    opens like an app.
 
-`instagram-following.user.js` is generated from `filter.js`. After changing the filter,
-regenerate it rather than editing the file by hand.
+**Updates:** the script points at its own copy on GitHub (`@updateURL`), so the
+Userscripts app can fetch new versions. That only works while this repo is public.
+
+**Changing the filter:** edit `filter.js`, bump `VERSION` in
+`scripts/build-userscript.js`, run `node scripts/build-userscript.js`, and push.
+Don't edit `instagram-following.user.js` by hand.
 
 ## Run it as an app on your iPhone (needs a computer)
 1. Install Node.js (nodejs.org) on your computer and the **Expo Go** app on your phone.

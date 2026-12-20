@@ -1,13 +1,15 @@
 // ==UserScript==
 // @name         Instagram Following Only
 // @description  Chronological Following feed only. Hides Reels, Explore, suggested and sponsored posts.
-// @version      1.4
+// @version      1.5
 // @match        *://www.instagram.com/*
 // @match        *://instagram.com/*
 // @run-at       document-start
 // @inject-into  content
+// @updateURL    https://raw.githubusercontent.com/elahe1999/following-feed/main/instagram-following.user.js
+// @downloadURL  https://raw.githubusercontent.com/elahe1999/following-feed/main/instagram-following.user.js
 // ==/UserScript==
-// Generated from filter.js. Regenerate instead of editing by hand.
+// Generated from filter.js by scripts/build-userscript.js. Don't edit by hand.
 (function feedFilter(options) {
   var opts = options || {};
   var FOLLOWING_URL = '/?variant=following';
