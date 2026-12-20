@@ -14,7 +14,20 @@ Instagram's built-in chronological Following feed, inside a WebView.
 
 You log in on Instagram's own login page. The app never sees or stores your password.
 
-## Run it on your iPhone (no Mac needed)
+## Easiest: Safari on iPhone (no app, no computer)
+1. Install the free **Userscripts** app from the App Store. Open it once and choose a
+   folder for scripts (for example, *On My iPhone → Userscripts*).
+2. Settings → Apps → Safari → Extensions → **Userscripts**: turn it on and allow it
+   on instagram.com.
+3. In Safari, open `instagram-following.user.js` in this repo (signed in to GitHub),
+   tap **Raw**, then **Share → Save to Files** and save it into your scripts folder.
+4. Open instagram.com in Safari and log in. Tap **Share → Add to Home Screen** so it
+   opens like an app.
+
+`instagram-following.user.js` is generated from `filter.js`. After changing the filter,
+regenerate it rather than editing the file by hand.
+
+## Run it as an app on your iPhone (needs a computer)
 1. Install Node.js (nodejs.org) on your computer and the **Expo Go** app on your phone.
 2. In this folder: `npm install`, then `npx expo install --fix`
 3. `npx expo start`, then scan the QR code with your iPhone camera.
