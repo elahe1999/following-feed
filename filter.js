@@ -19,24 +19,42 @@ function feedFilter(options) {
     'Paid partnership',
   ];
 
-  // Pages that are pure algorithm. Single posts (/p/...) and single
-  // reels from people you follow (/reel/...) stay allowed.
+  var SEARCH_URL = '/explore/search/';
+
+  // Pages that are pure algorithm. Single posts (/p/...), single reels
+  // from people you follow (/reel/...), search, hashtags and places stay
+  // allowed. Only the Explore grid and the Reels tab are blocked.
   function isBlockedPath(path) {
     return (
       /^\/reels\/?$/.test(path) ||
       /^\/reels\/(?!audio)/.test(path) ||
-      /^\/explore(\/|$)/.test(path)
+      /^\/explore\/?$/.test(path) ||
+      /^\/explore\/(?!search|tags|locations)/.test(path)
     );
+  }
+
+  // "Stories mode": Instagram's normal Home page, which has the stories
+  // row, with suggested posts and ads still hidden. Lasts until you tap
+  // "Following" again or close the tab.
+  function storiesMode() {
+    try { return sessionStorage.getItem('ff-mode') === 'stories'; } catch (e) { return false; }
+  }
+  function setStoriesMode(on) {
+    try {
+      if (on) sessionStorage.setItem('ff-mode', 'stories');
+      else sessionStorage.removeItem('ff-mode');
+    } catch (e) {}
   }
 
   function needsFollowingRedirect() {
     var p = window.location.pathname;
     var q = window.location.search;
-    if (p === '/' && q.indexOf('variant=following') === -1) return true;
+    if (p === '/' && q.indexOf('variant=following') === -1 && !storiesMode()) return true;
     return isBlockedPath(p);
   }
 
   function goToFollowing() {
+    setStoriesMode(false);
     window.location.replace(FOLLOWING_URL);
   }
 
@@ -50,8 +68,7 @@ function feedFilter(options) {
   var css = [
     'a[href="/reels/"]',
     'a[href^="/reels/"]:not([href^="/reels/audio"])',
-    'a[href="/explore/"]',
-    'a[href^="/explore/"]',
+    'a[href^="/explore/"]:not([href^="/explore/search"]):not([href^="/explore/tags"]):not([href^="/explore/locations"]):not(.ff-search)',
     '.ff-hidden',
   ].join(',') + '{display:none !important;}';
 
@@ -81,7 +98,17 @@ function feedFilter(options) {
     return false;
   }
 
+  // The Search button points at the Explore grid: send it to search instead.
+  function fixSearchLinks() {
+    var links = document.querySelectorAll('a[href="/explore/"]:not(.ff-search)');
+    for (var i = 0; i < links.length; i++) {
+      links[i].setAttribute('href', SEARCH_URL);
+      links[i].classList.add('ff-search');
+    }
+  }
+
   function hideUnwanted() {
+    fixSearchLinks();
     var removed = 0;
     // Posts in the feed are <article> elements.
     var posts = document.querySelectorAll('article:not(.ff-checked)');
@@ -101,6 +128,8 @@ function feedFilter(options) {
       if (h.children.length > 0) continue;
       if ((h.textContent || '').trim() !== 'Suggested for you') continue;
       var box = h.closest('article') || h.parentElement && h.parentElement.parentElement && h.parentElement.parentElement.parentElement;
+      // Never hide anything that holds the stories row.
+      if (box && box.querySelector('a[href^="/stories/"], [role="menu"] canvas, canvas')) continue;
       if (box && box.tagName !== 'MAIN' && !box.classList.contains('ff-hidden')) {
         box.classList.add('ff-hidden');
         removed++;
@@ -135,6 +164,13 @@ function feedFilter(options) {
       var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
       if (!a) return;
       var href = a.getAttribute('href');
+      if (href === '/explore/') {
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.assign(SEARCH_URL);
+        return;
+      }
+      if (href === '/' && storiesMode()) return;
       if (href === '/' || isBlockedPath(href.split('?')[0])) {
         e.preventDefault();
         e.stopPropagation();
@@ -155,16 +191,29 @@ function feedFilter(options) {
   addStyle();
   watchNavigation();
 
-  // Small label so you can see the filter is running (Safari version).
+  // Two small buttons (Safari version): "Following" feed and "Stories".
+  // They also show that the filter is running.
   function addBadge() {
     if (!opts.badge || document.getElementById('ff-badge')) return;
-    var b = document.createElement('div');
-    b.id = 'ff-badge';
-    b.textContent = 'Following only \u2713';
-    b.setAttribute('style', 'position:fixed;bottom:70px;right:10px;z-index:2147483647;' +
-      'background:#262626;color:#fff;font:600 12px -apple-system,sans-serif;' +
-      'padding:5px 9px;border-radius:12px;opacity:.85;pointer-events:none;');
-    document.body.appendChild(b);
+    var bar = document.createElement('div');
+    bar.id = 'ff-badge';
+    bar.setAttribute('style', 'position:fixed;bottom:70px;right:10px;z-index:2147483647;' +
+      'display:flex;gap:6px;font:600 12px -apple-system,sans-serif;');
+    function pill(label, active, onTap) {
+      var b = document.createElement('button');
+      b.textContent = label;
+      b.setAttribute('style', 'border:0;padding:6px 10px;border-radius:14px;' +
+        'font:inherit;opacity:.9;' + (active ? 'background:#262626;color:#fff;' : 'background:#efefef;color:#262626;'));
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); onTap(); });
+      return b;
+    }
+    var stories = storiesMode() && location.pathname === '/';
+    bar.appendChild(pill('Following \u2713', !stories, goToFollowing));
+    bar.appendChild(pill('Stories', stories, function () {
+      setStoriesMode(true);
+      window.location.assign('/');
+    }));
+    document.body.appendChild(bar);
   }
 
   function start() {

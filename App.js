@@ -12,7 +12,7 @@ function isBlocked(url) {
   try {
     const { hostname, pathname } = new URL(url);
     if (!hostname.endsWith('instagram.com')) return false;
-    return /^\/reels(\/|$)(?!audio)/.test(pathname) || /^\/explore(\/|$)/.test(pathname);
+    return /^\/reels(\/|$)(?!audio)/.test(pathname) || /^\/explore\/?$/.test(pathname) || /^\/explore\/(?!search|tags|locations)/.test(pathname);
   } catch {
     return false;
   }
